@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AURA AM-CC Studio</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --panel: #10131b;
+      --panel-2: #171b26;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5f8;
+      --muted: #98a2b3;
+      --accent: #7c5cff;
+      --accent-2: #00d4ff;
+      --danger: #ff4d6d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.4px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .file-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active, .file-btn:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #5b3df5);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    button.export-btn {
+      background: linear-gradient(135deg, #00b894, #00cec9);
+      border-color: transparent;
+      color: #051314;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .stage-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      max-height: 62vh;
+      background: #030406;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .split-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .split-handle {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fff;
+      color: #07080c;
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+
+    .tag-pill {
+      position: absolute;
+      top: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .tag-left { left: 10px; }
+    .tag-right { right: 10px; }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .presets-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .preset-chip {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .preset-chip.active {
+      border-color: var(--accent-2);
+      background: rgba(0, 212, 255, 0.14);
+      color: #fff;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .slider-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .slider-head span:last-child {
+      color: var(--accent-2);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">CC</div>
+        <div>
+          <h1>AURA AM-CC Studio</h1>
+          <p>Video CC Preview, Presets & Export</p>
+        </div>
+      </div>
+      <div class="actions">
+        <label class="file-btn" for="mediaInput">Import Video / Photo</label>
+        <input id="mediaInput" type="file" accept="video/*,image/*" />
+        <button id="playBtn" class="primary" disabled>Play</button>
+        <button id="exportBtn" class="export-btn" disabled>Export Video</button>
+      </div>
+    </div>
+
+    <div class="stage-card">
+      <div class="canvas-wrap" id="canvasWrap">
+        <span class="tag-pill tag-left">ORIGINAL</span>
+        <span class="tag-pill tag-right">CC APPLIED</span>
+        <canvas id="previewCanvas" width="720" height="900"></canvas>
+        <div class="split-line" id="splitLine" style="left: 50%;">
+          <div class="split-handle">↔</div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <div class="status" id="statusText">Sample frame loaded — tap Import Video to load your clip.</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span style="font-size:11px; color:var(--muted);">Split:</span>
+          <input id="splitRange" type="range" min="0" max="100" value="50" style="width:110px;" />
+          <button id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">
+        <span>CC Presets</span>
+        <button id="saveCustomBtn" style="padding:5px 10px; font-size:11px;">+ Save Custom</button>
+      </div>
+      <div class="presets-row" id="presetsRow"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title"><span>Color & Effect Controls</span></div>
+      <div class="sliders-grid" id="slidersGrid"></div>
+      <div class="note">
+        Tip: Export uses your browser's MediaRecorder on the live CC canvas. For best results on iOS/Android browsers, play through the clip while recording or export short/medium edits.
+      </div>
+    </div>
+  </div>
+
+  <video id="sourceVideo" playsinline webkit-playsinline crossorigin="anonymous" style="display:none;"></video>
+
+  <script>
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const workCanvas = document.createElement("canvas");
+    const workCtx = workCanvas.getContext("2d", { willReadFrequently: true });
+    const glowCanvas = document.createElement("canvas");
+    const glowCtx = glowCanvas.getContext("2d");
+
+    const videoEl = document.getElementById("sourceVideo");
+    const mediaInput = document.getElementById("mediaInput");
+    const playBtn = document.getElementById("playBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const saveCustomBtn = document.getElementById("saveCustomBtn");
+    const statusText = document.getElementById("statusText");
+    const splitRange = document.getElementById("splitRange");
+    const splitLine = document.getElementById("splitLine");
+    const canvasWrap = document.getElementById("canvasWrap");
+    const presetsRow = document.getElementById("presetsRow");
+    const slidersGrid = document.getElementById("slidersGrid");
+
+    const DEFAULT_PARAMS = {
+      exposure: 0,
+      contrast: 12,
+      saturation: 8,
+      sharpness: 25,
+      glow: 15,
+      tealShadows: 0,
+      warmth: 0,
+      grain: 8,
+      vignette: 18
+    };
+
+    const PRESETS = {
+      "FLAWOX 4K Clean": {
+        exposure: 4,
+        contrast: 16,
+        saturation: 10,
+        sharpness: 48,
+        glow: 14,
+        tealShadows: -8,
+        warmth: 12,
+        grain: 6,
+        vignette: 14
+      },
+      "IRON MAN Teal HDR": {
+        exposure: 2,
+        contrast: 34,
+        saturation: -6,
+        sharpness: 55,
+        glow: 34,
+        tealShadows: 48,
+        warmth: -10,
+        grain: 14,
+        vignette: 28
+      },
+      "Efiko Dark Edge": {
+        exposure: -5,
+        contrast: 38,
+        saturation: 6,
+        sharpness: 62,
+        glow: 10,
+        tealShadows: 18,
+        warmth: -6,
+        grain: 16,
+        vignette: 34
+      },
+      "10fx Cold Aura": {
+        exposure: -2,
+        contrast: 26,
+        saturation: -12,
+        sharpness: 38,
+        glow: 22,
+        tealShadows: 36,
+        warmth: -22,
+        grain: 20,
+        vignette: 30
+      },
+      "Berry.Phlox Grain": {
+        exposure: 5,
+        contrast: 20,
+        saturation: 14,
+        sharpness: 32,
+        glow: 26,
+        tealShadows: 6,
+        warmth: 10,
+        grain: 36,
+        vignette: 22
+      },
+      "JKPXMN CC-3": {
+        exposure: 10,
+        contrast: 10,
+        saturation: 12,
+        sharpness: 28,
+        glow: 30,
+        tealShadows: -10,
+        warmth: 8,
+        grain: 8,
+        vignette: 10
+      },
+      "Sohana Soft": {
+        exposure: 7,
+        contrast: 6,
+        saturation: 4,
+        sharpness: 18,
+        glow: 36,
+        tealShadows: -5,
+        warmth: 14,
+        grain: 12,
+        vignette: 16
+      }
+    };
+
+    const SLIDER_DEFS = [
+      { key: "sharpness", label: "Clarity / Edge", min: 0, max: 100 },
+      { key: "glow", label: "Sapphire Glow", min: 0, max: 80 },
+      { key: "contrast", label: "Contrast", min: -50, max: 70 },
+      { key: "exposure", label: "Exposure", min: -50, max: 50 },
+      { key: "saturation", label: "Saturation", min: -60, max: 60 },
+      { key: "tealShadows", label: "Teal Shadows", min: -50, max: 80 },
+      { key: "warmth", label: "Warm / Cool", min: -50, max: 50 },
+      { key: "grain", label: "Film Grain", min: 0, max: 70 },
+      { key: "vignette", label: "Vignette", min: 0, max: 80 }
+    ];
+
+    let state = {
+      params: { ...DEFAULT_PARAMS },
+      activePreset: "FLAWOX 4K Clean",
+      mediaType: "sample", // "sample" | "image" | "video"
+      imageObj: null,
+      split: 50,
+      isRecording: false,
+      mediaRecorder: null,
+      recordedChunks: [],
+      grainPattern: null
+    };
+
+    function createSampleImage() {
+      const c = document.createElement("canvas");
+      c.width = 720;
+      c.height = 900;
+      const g = c.getContext("2d");
+
+      const bg = g.createLinearGradient(0, 0, 720, 900);
+      bg.addColorStop(0, "#142238");
+      bg.addColorStop(0.55, "#231b35");
+      bg.addColorStop(1, "#0b0d14");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 720, 900);
+
+      // Ambient light orbs
+      const glow1 = g.createRadialGradient(540, 240, 20, 540, 240, 260);
+      glow1.addColorStop(0, "rgba(0, 212, 255, 0.35)");
+      glow1.addColorStop(1, "rgba(0, 212, 255, 0)");
+      g.fillStyle = glow1;
+      g.fillRect(0, 0, 720, 900);
+
+      const glow2 = g.createRadialGradient(190, 620, 15, 190, 620, 240);
+      glow2.addColorStop(0, "rgba(255, 110, 64, 0.28)");
+      glow2.addColorStop(1, "rgba(255, 110, 64, 0)");
+      g.fillStyle = glow2;
+      g.fillRect(0, 0, 720, 900);
+
+      // Stylized subject silhouette
+      g.fillStyle = "#191c26";
+      g.beginPath();
+      g.ellipse(360, 390, 115, 145, 0, 0, Math.PI * 2);
+      g.fill();
+
+      g.beginPath();
+      g.moveTo(160, 900);
+      g.quadraticCurveTo(200, 560, 360, 550);
+      g.quadraticCurveTo(520, 560, 560, 900);
+      g.closePath();
+      g.fill();
+
+      // Highlight rim
+      g.strokeStyle = "rgba(180, 235, 255, 0.55)";
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc(360, 390, 116, -2.3, -0.7);
+      g.stroke();
+
+      g.fillStyle = "#e6ebf2";
+      g.font = "700 22px sans-serif";
+      g.textAlign = "center";
+      g.fillText("SAMPLE CLIP — IMPORT YOUR VIDEO", 360, 820);
+
+      const img = new Image();
+      img.src = c.toDataURL("image/png");
+      return img;
+    }
+
+    function buildGrainPattern() {
+      const gc = document.createElement("canvas");
+      gc.width = 128;
+      gc.height = 128;
+      const gctx = gc.getContext("2d");
+      const imgData = gctx.createImageData(128, 128);
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        const v = Math.random() * 255;
+        imgData.data[i] = v;
+        imgData.data[i + 1] = v;
+        imgData.data[i + 2] = v;
+        imgData.data[i + 3] = 255;
+      }
+      gctx.putImageData(imgData, 0, 0);
+      state.grainPattern = ctx.createPattern(gc, "repeat");
+    }
+
+    function renderPresets() {
+      presetsRow.innerHTML = "";
+      Object.keys(PRESETS).forEach((name) => {
+        const btn = document.createElement("button");
+        btn.className = "preset-chip" + (state.activePreset === name ? " active" : "");
+        btn.textContent = name;
+        btn.onclick = () => {
+          state.activePreset = name;
+          state.params = { ...PRESETS[name] };
+          renderPresets();
+          syncSliders();
+          drawFrame();
+        };
+        presetsRow.appendChild(btn);
+      });
+    }
+
+    function renderSliders() {
+      slidersGrid.innerHTML = "";
+      SLIDER_DEFS.forEach((def) => {
+        const box = document.createElement("div");
+        box.className = "slider-box";
+        box.innerHTML = `
+          <div class="slider-head">
+            <span>${def.label}</span>
+            <span id="val-${def.key}">${state.params[def.key]}</span>
+          </div>
+          <input type="range" id="in-${def.key}" min="${def.min}" max="${def.max}" value="${state.params[def.key]}" />
+        `;
+        slidersGrid.appendChild(box);
+
+        const input = box.querySelector("input");
+        input.oninput = () => {
+          const num = Number(input.value);
+          state.params[def.key] = num;
+          state.activePreset = null;
+          document.getElementById(`val-${def.key}`).textContent = num;
+          renderPresets();
+          drawFrame();
+        };
+      });
+    }
+
+    function syncSliders() {
+      SLIDER_DEFS.forEach((def) => {
+        const input = document.getElementById(`in-${def.key}`);
+        const label = document.getElementById(`val-${def.key}`);
+        if (input && label) {
+          input.value = state.params[def.key];
+          label.textContent = state.params[def.key];
+        }
+      });
+    }
+
+    function applyPixelGrading(imageData, p) {
+      const d = imageData.data;
+      const expFactor = Math.pow(2, p.exposure / 35);
+      const contrast = (p.contrast + 100) / 100;
+      const cFactor = (contrast * contrast);
+      const sat = 1 + p.saturation / 100;
+      const teal = p.tealShadows / 100;
+      const warm = p.warmth / 100;
+
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i] * expFactor;
+        let g = d[i + 1] * expFactor;
+        let b = d[i + 2] * expFactor;
+
+        // Contrast around mid-grey
+        r = ((r / 255 - 0.5) * cFactor + 0.5) * 255;
+        g = ((g / 255 - 0.5) * cFactor + 0.5) * 255;
+        b = ((b / 255 - 0.5) * cFactor + 0.5) * 255;
+
+        // Warm / Cool shift
+        r += warm * 18;
+        b -= warm * 18;
+
+        // Teal shadows influence darker tones
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const shadowWeight = Math.max(0, 1 - lum / 155);
+        if (teal > 0 && shadowWeight > 0) {
+          r -= teal * 28 * shadowWeight;
+          g += teal * 14 * shadowWeight;
+          b += teal * 26 * shadowWeight;
+        } else if (teal < 0) {
+          const w = Math.abs(teal);
+          r += w * 14 * shadowWeight;
+          b -= w * 14 * shadowWeight;
+        }
+
+        // Saturation
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gray + (r - gray) * sat;
+        g = gray + (g - gray) * sat;
+        b = gray + (b - gray) * sat;
+
+        d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+    }
+
+    function applySharpness(imgData, amount) {
+      if (amount <= 0) return;
+      const strength = amount / 100;
+      const w = imgData.width;
+      const h = imgData.height;
+      const src = new Uint8ClampedArray(imgData.data);
+      const dst = imgData.data;
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = (y * w + x) * 4;
+          for (let c = 0; c < 3; c++) {
+            const center = src[idx + c];
+            const neighbors =
+              src[((y - 1) * w + x) * 4 + c] +
+              src[((y + 1) * w + x) * 4 + c] +
+              src[(y * w + (x - 1)) * 4 + c] +
+              src[(y * w + (x + 1)) * 4 + c];
+            const edge = center * 4 - neighbors;
+            const val = center + edge * strength * 0.45;
+            dst[idx + c] = val < 0 ? 0 : val > 255 ? 255 : val;
+          }
+        }
+      }
+    }
+
+    function drawFrame() {
+      let source = null;
+      let sw = 0, sh = 0;
+
+      if (state.mediaType === "video" && videoEl.readyState >= 2) {
+        source = videoEl;
+        sw = videoEl.videoWidth || 720;
+        sh = videoEl.videoHeight || 1280;
+      } else if (state.imageObj && state.imageObj.complete) {
+        source = state.imageObj;
+        sw = state.imageObj.naturalWidth || 720;
+        sh = state.imageObj.naturalHeight || 900;
+      }
+
+      if (!source || !sw || !sh) return;
+
+      // Cap working resolution smoothly for mobile performance
+      const maxDim = 720;
+      const scale = Math.min(1, maxDim / Math.max(sw, sh));
+      const cw = Math.max(2, Math.round(sw * scale));
+      const ch = Math.max(2, Math.round(sh * scale));
+
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+        workCanvas.width = cw;
+        workCanvas.height = ch;
+        glowCanvas.width = Math.max(2, Math.round(cw / 2));
+        glowCanvas.height = Math.max(2, Math.round(ch / 2));
+      }
+
+      // Draw original onto workCanvas
+      workCtx.clearRect(0, 0, cw, ch);
+      workCtx.drawImage(source, 0, 0, cw, ch);
+      const origSnapshot = workCtx.getImageData(0, 0, cw, ch);
+
+      const p = state.params;
+      applyPixelGrading(origSnapshot, p);
+      if (p.sharpness > 0) {
+        applySharpness(origSnapshot, p.sharpness);
+      }
+      workCtx.putImageData(origSnapshot, 0, 0);
+
+      // Draw graded result to main canvas
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(workCanvas, 0, 0, cw, ch);
+
+      // Sapphire / Highlight Glow pass
+      if (p.glow > 0) {
+        glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+        glowCtx.filter = `blur(${Math.max(4, Math.round(p.glow * 0.25))}px) brightness(1.18)`;
+        glowCtx.drawImage(workCanvas, 0, 0, glowCanvas.width, glowCanvas.height);
+        glowCtx.filter = "none";
+
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = Math.min(0.65, p.glow / 120);
+        ctx.drawImage(glowCanvas, 0, 0, cw, ch);
+        ctx.restore();
+      }
+
+      // Film Grain pass
+      if (p.grain > 0 && state.grainPattern) {
+        ctx.save();
+        ctx.globalCompositeOperation = "overlay";
+        ctx.globalAlpha = Math.min(0.35, p.grain / 180);
+        ctx.fillStyle = state.grainPattern;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.restore();
+      }
+
+      // Vignette pass
+      if (p.vignette > 0) {
+        const radGrad = ctx.createRadialGradient(
+          cw * 0.5, ch * 0.5, Math.min(cw, ch) * 0.25,
+          cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.72
+        );
+        radGrad.addColorStop(0, "rgba(0,0,0,0)");
+        radGrad.addColorStop(1, `rgba(0,0,0,${Math.min(0.85, p.vignette / 95)})`);
+        ctx.fillStyle = radGrad;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      // Before / After split comparison (disabled during recording so export is full-frame)
+      if (!state.isRecording && state.split < 100) {
+        const splitX = Math.round((state.split / 100) * cw);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, splitX, ch);
+        ctx.clip();
+        ctx.drawImage(source, 0, 0, cw, ch);
+        ctx.restore();
+      }
+    }
+
+    function loop() {
+      if (state.mediaType === "video" && !videoEl.paused && !videoEl.ended) {
+        drawFrame();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    mediaInput.onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+
+      if (file.type.startsWith("video/")) {
+        state.mediaType = "video";
+        videoEl.src = url;
+        videoEl.onloadedmetadata = () => {
+          playBtn.disabled = false;
+          exportBtn.disabled = false;
+          statusText.textContent = `Loaded video (${videoEl.videoWidth}x${videoEl.videoHeight}).`;
+          videoEl.currentTime = 0;
+          drawFrame();
+        };
+        videoEl.onseeked = () => drawFrame();
+        videoEl.onended = () => {
+          playBtn.textContent = "Play";
+          if (state.isRecording) stopExport();
+        };
+      } else {
+        state.mediaType = "image";
+        const img = new Image();
+        img.onload = () => {
+          state.imageObj = img;
+          playBtn.disabled = true;
+          exportBtn.disabled = false;
+          statusText.textContent = `Loaded image (${img.naturalWidth}x${img.naturalHeight}).`;
+          drawFrame();
+        };
+        img.src = url;
+      }
+    };
+
+    playBtn.onclick = () => {
+      if (state.mediaType !== "video") return;
+      if (videoEl.paused) {
+        videoEl.play().then(() => {
+          playBtn.textContent = "Pause";
+        }).catch(() => {
+          statusText.textContent = "Tap again to start playback.";
+        });
+      } else {
+        videoEl.pause();
+        playBtn.textContent = "Play";
+      }
+    };
+
+    function stopExport() {
+      if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
+        state.mediaRecorder.stop();
+      }
+      state.isRecording = false;
+      exportBtn.textContent = "Export Video";
+      splitLine.style.display = "block";
+    }
+
+    exportBtn.onclick = () => {
+      if (state.isRecording) {
+        stopExport();
+        return;
+      }
+
+      if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+        statusText.textContent = "Video recording isn't supported in this browser; try Safari/Chrome or take a screenshot.";
+        return;
+      }
+
+      try {
+        const stream = canvas.captureStream(30);
+        const mimeTypes = ["video/mp4", "video/webm;codecs=vp9", "video/webm"];
+        const chosenType = mimeTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+        const recorder = chosenType ? new MediaRecorder(stream, { mimeType: chosenType }) : new MediaRecorder(stream);
+
+        state.recordedChunks = [];
+        state.isRecording = true;
+        splitLine.style.display = "none";
+        exportBtn.textContent = "Stop & Save";
+        statusText.textContent = "Recording CC output... Tap 'Stop & Save' when done.";
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) state.recordedChunks.push(ev.data);
+        };
+
+        recorder.onstop = () => {
+          const blob = new Blob(state.recordedChunks, { type: chosenType || "video/webm" });
+          const dlUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const ext = (chosenType || "").includes("mp4") ? "mp4" : "webm";
+          a.href = dlUrl;
+          a.download = `aura-cc-edit.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          statusText.textContent = `Exported aura-cc-edit.${ext}!`;
+        };
+
+        state.mediaRecorder = recorder;
+        recorder.start(250);
+
+        if (state.mediaType === "video" && videoEl.paused) {
+          videoEl.play().then(() => { playBtn.textContent = "Pause"; }).catch(() => {});
+        }
+      } catch (err) {
+        state.isRecording = false;
+        exportBtn.textContent = "Export Video";
+        splitLine.style.display = "block";
+        statusText.textContent = "Export could not start in this browser.";
+      }
+    };
+
+    resetBtn.onclick = () => {
+      state.activePreset = null;
+      state.params = { ...DEFAULT_PARAMS };
+      state.split = 50;
+      splitRange.value = 50;
+      splitLine.style.left = "50%";
+      renderPresets();
+      syncSliders();
+      drawFrame();
+    };
+
+    saveCustomBtn.onclick = () => {
+      const name = `Custom CC ${Object.keys(PRESETS).length + 1}`;
+      PRESETS[name] = { ...state.params };
+      state.activePreset = name;
+      renderPresets();
+      statusText.textContent = `Saved preset "${name}".`;
+    };
+
+    splitRange.oninput = () => {
+      state.split = Number(splitRange.value);
+      splitLine.style.left = `${state.split}%`;
+      drawFrame();
+    };
+
+    function updateSplitFromPointer(clientX) {
+      const rect = canvasWrap.getBoundingClientRect();
+      if (!rect.width) return;
+      const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      state.split = Math.round(pct);
+      splitRange.value = state.split;
+      splitLine.style.left = `${state.split}%`;
+      drawFrame();
+    }
+
+    let draggingSplit = false;
+    canvasWrap.addEventListener("pointerdown", (e) => {
+      draggingSplit = true;
+      updateSplitFromPointer(e.clientX);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (draggingSplit) updateSplitFromPointer(e.clientX);
+    });
+    window.addEventListener("pointerup", () => {
+      draggingSplit = false;
+    });
+
+    // Init
+    buildGrainPattern();
+    renderPresets();
+    renderSliders();
+    state.params = { ...PRESETS["FLAWOX 4K Clean"] };
+    syncSliders();
+    state.imageObj = createSampleImage();
+    state.imageObj.onload = () => drawFrame();
+    loop();
+  </script>
+</body>
+</html>
